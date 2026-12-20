@@ -1,0 +1,198 @@
+// Purushottam Vatsralaya & Dresses — Prisma Schema (Phase 2 Foundation)
+// Phase 3 will add products, variants, categories, collections, enquiries.
+// This schema establishes users, roles, permissions, media, settings, and redirects.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// AUTH & USERS (Phase 2 foundation)
+// ============================================================================
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionToken])
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?   // Hashed (Argon2id via auth library)
+  role          UserRole  @default(STAFF)
+  isActive      Boolean   @default(true)
+  mfaEnabled    Boolean   @default(false)
+  lastLoginAt   DateTime?
+
+  accounts      Account[]
+  sessions      Session[]
+  permissions   UserPermission[]
+  auditLogs     AuditLog[]
+  ownedSettings StoreSetting[] @relation("StoreSettingOwner")
+  uploadedMedia MediaAsset[] @relation("UploadedMedia")
+  updatedTranslations ContentTranslation[] @relation("UpdatedTranslations")
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([email])
+  @@index([role])
+}
+
+enum UserRole {
+  OWNER
+  STAFF
+}
+
+model UserPermission {
+  id        String   @id @default(cuid())
+  userId    String
+  permission String  // e.g. "product:view", "media:upload", "staff:manage"
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permission])
+  @@index([userId])
+}
+
+// ============================================================================
+// MEDIA (Cloudinary-backed, Phase 2 foundation)
+// ============================================================================
+
+model MediaAsset {
+  id            String   @id @default(cuid())
+  publicId      String   @unique // Randomized Cloudinary public ID
+  version       Int?
+  format        String?  // jpg, png, webp, avif, mp4, etc.
+  mimeType      String?
+  secureUrl     String   @db.Text
+  width         Int?
+  height        Int?
+  size          Int?     // bytes
+  folder        String?  // e.g. "products", "brand", "banners"
+  resourceType  String   @default("image") // image, video, raw
+  altTextEn     String?  @db.Text
+  altTextHi     String?  @db.Text
+  captionEn     String?  @db.Text
+  captionHi     String?  @db.Text
+  uploadedById  String?
+  uploadedBy    User?    @relation("UploadedMedia", fields: [uploadedById], references: [id])
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([publicId])
+  @@index([folder])
+  @@index([uploadedById])
+}
+
+// ============================================================================
+// STORE SETTINGS (Verified owner input — D-03, D-04)
+// ============================================================================
+
+model StoreSetting {
+  id             String   @id @default(cuid())
+  key            String   @unique // e.g. "whatsapp_number", "store_address", "store_name"
+  value          String   @db.Text
+  valueEn        String?  @db.Text
+  valueHi        String?  @db.Text
+  isPublic       Boolean  @default(false) // Safe to expose on storefront
+  updatedById    String?
+  updatedBy      User?    @relation("StoreSettingOwner", fields: [updatedById], references: [id])
+  updatedAt      DateTime @updatedAt
+
+  @@index([key])
+  @@index([isPublic])
+}
+
+// ============================================================================
+// REDIRECTS (Slug change management — Phase 2 foundation)
+// ============================================================================
+
+model Redirect {
+  id        String   @id @default(cuid())
+  source    String   @unique // Old localized path, e.g. "/en/old-slug/"
+  destination String  // New localized path, e.g. "/en/new-slug/"
+  statusCode Int     @default(301) // 301 or 308
+  locale    String   @default("en") // en, hi, or "all"
+  isActive   Boolean @default(true)
+  createdAt  DateTime @default(now())
+
+  @@index([source])
+  @@index([locale])
+  @@index([isActive])
+}
+
+// ============================================================================
+// AUDIT LOG (Security & accountability)
+// ============================================================================
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String   // e.g. "product:publish", "staff:invite", "media:delete"
+  entityType String?
+  entityId  String?
+  metadata  String?  @db.Text // JSON blob, privacy-safe (no PII)
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+// ============================================================================
+// LOCALES & CONTENT TRACKING (i18n foundation)
+// ============================================================================
+
+model ContentTranslation {
+  id        String   @id @default(cuid())
+  entityType String  // e.g. "page", "category", "collection", "product"
+  entityId  String
+  field     String   // e.g. "title", "description"
+  locale    String   // "en" or "hi"
+  value     String   @db.Text
+  isComplete Boolean @default(false)
+  updatedById String?
+  updatedBy   User?   @relation("UpdatedTranslations", fields: [updatedById], references: [id])
+  updatedAt  DateTime @updatedAt
+
+  @@unique([entityType, entityId, field, locale])
+  @@index([locale])
+  @@index([isComplete])
+}

@@ -1,0 +1,57 @@
+{
+  "name": "purushottam-vastralaya-dresses",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Purushottam Vastralaya & Dresses — Premium fashion boutique catalogue website with WhatsApp enquiry handoff. Bilingual (English/Hindi), mobile-first, no-black design system.",
+  "author": "Purushottam Vastralaya & Dresses",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "type-check": "tsc --noEmit",
+    "prisma:generate": "prisma generate",
+    "prisma:db:push": "prisma db push",
+    "prisma:migrate:dev": "prisma migrate dev",
+    "prisma:studio": "prisma studio",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@better-auth/prisma-adapter": "^1.0.0",
+    "@prisma/client": "^5.22.0",
+    "axios": "^1.7.7",
+    "better-auth": "^1.0.0",
+    "clsx": "^2.1.1",
+    "framer-motion": "^11.0.0",
+    "next": "^15.2.0",
+    "prisma": "^5.19.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^2.5.0",
+    "three": "^0.170.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.1.0",
+    "@next/eslint-plugin-next": "^15.2.0",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.170.0",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^15.0.0",
+    "postcss": "^8.4.47",
+    "prettier": "^3.3.0",
+    "prettier-plugin-tailwindcss": "^0.6.0",
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.76.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
